@@ -67,10 +67,18 @@ def remember(sentence: str, lang: str) -> str:
     return key
 
 
+def charge() -> None:
+    try:
+        stt.spend(today().isoformat(), get_config()["cloud_daily_limit"])
+    except stt.SpeechError as error:
+        raise HTTPException(429, str(error)) from error
+
+
 def audio_for(sentence: str, lang: str) -> Response:
     config = get_config()
     if not stt.api_key():
         raise HTTPException(503, "Sarvam voice: key not set.")
+    charge()
     try:
         audio = stt.synthesise(sentence, config["languages"][lang]["locale"], config["cloud_speech"])
     except stt.SpeechError as error:
@@ -129,6 +137,7 @@ async def transcribe(request: Request, lang: str = "en"):
     kind = request.headers.get("content-type", "audio/webm").split(";")[0]
     if not kind.startswith("audio/"):
         raise HTTPException(422, "Send an audio recording.")
+    charge()
     try:
         text = await run_in_threadpool(stt.transcribe, audio, kind, pack["locale"], config["cloud_voice"])
     except stt.SpeechError as error:

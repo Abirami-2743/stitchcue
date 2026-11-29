@@ -113,6 +113,8 @@ tests/               automated tests
 To turn Sarvam on, copy `.env.example` to `.env`, set `SARVAM_API_KEY`, and run
 `docker compose up --build` again.
 
+A daily cap (`cloud_daily_limit` in `config/shop.json`) limits paid calls. It resets if the server restarts.
+
 **Privacy:** StitchCue does not save audio. With Sarvam on, recordings (up to 30 seconds each)
 and the sentences to be spoken, which can include a name and measurements, are sent to Sarvam.
 Chrome's speech recognition sends audio to Google. Never commit your `.env`.

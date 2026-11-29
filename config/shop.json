@@ -422,6 +422,7 @@
   "What is due this week?",
   "Read Priya's order"
  ],
+ "cloud_daily_limit": 200,
  "cloud_speech": {
   "url": "https://api.sarvam.ai/text-to-speech",
   "model": "bulbul:v3",

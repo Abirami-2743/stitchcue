@@ -117,6 +117,25 @@ function listenCloud(onText, onEnd) {
   return { stop };
 }
 
+/**
+ * Android Chrome reports one sentence as many growing copies ("customer", "customer Priya", ...).
+ * A part that restates the one before replaces it; genuinely new parts are added.
+ */
+function joinSpeech(parts) {
+  const kept = [];
+  for (const part of parts) {
+    const words = part.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) continue;
+    const last = kept.at(-1);
+    let same = 0;
+    while (last && same < last.length && same < words.length && last[same].toLowerCase() === words[same].toLowerCase()) same += 1;
+    const restated = last && (same === last.length || (same >= 3 && same >= Math.min(last.length, words.length) - 1));
+    if (restated) kept[kept.length - 1] = words;
+    else kept.push(words);
+  }
+  return kept.map((words) => words.join(" ")).join(" ");
+}
+
 function listenBrowser(onText, onEnd, onPartial) {
   const recognition = new Recognition();
   recognition.lang = state.config.languages[$("lang").value].locale;
@@ -127,8 +146,8 @@ function listenBrowser(onText, onEnd, onPartial) {
   const stop = () => { done = true; clearTimeout(timer); recognition.stop(); };
   const arm = (ms) => { clearTimeout(timer); timer = setTimeout(stop, ms); };
   recognition.onresult = (event) => {
-    current = Array.from(event.results, (r) => r[0].transcript.trim()).join(" ");
-    onPartial([...finished, current].join(" ").trim());
+    current = joinSpeech(Array.from(event.results, (r) => r[0].transcript));
+    onPartial(joinSpeech([...finished, current]));
     arm(state.config.mic_silence_ms);
   };
   recognition.onerror = (event) => {
@@ -146,7 +165,7 @@ function listenBrowser(onText, onEnd, onPartial) {
     }
     clearTimeout(timer);
     onEnd();
-    const text = finished.join(" ").trim();
+    const text = joinSpeech(finished);
     if (text) onText(text);
     else say("Didn't catch that. Tap and try again, or type.");
   };

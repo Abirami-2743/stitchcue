@@ -381,3 +381,14 @@ def test_app_can_be_installed_on_a_phone(client):
     assert manifest["display"] == "standalone"
     for icon in manifest["icons"]:
         assert client.get(icon["src"]).headers["content-type"] == "image/png"
+
+
+def test_paid_voice_has_a_daily_limit(client, monkeypatch):
+    from app import stt
+    from app.config import get_config
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key")
+    monkeypatch.setitem(get_config(), "cloud_daily_limit", 2)
+    monkeypatch.setattr(stt, "_used", {"day": None, "calls": 0})
+    monkeypatch.setattr(stt, "transcribe", lambda *args: "chest 36")
+    send = lambda: client.post("/api/transcribe", content=b"audio", headers={"Content-Type": "audio/webm"})
+    assert [send().status_code for _ in range(3)] == [200, 200, 429]

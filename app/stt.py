@@ -18,6 +18,18 @@ def api_key() -> str:
     return os.getenv("SARVAM_API_KEY", "").strip()
 
 
+_used = {"day": None, "calls": 0}
+
+
+def spend(day: str, limit: int) -> None:
+    """Cap paid calls per day so a public link can't drain the credits. Resets if the server restarts."""
+    if _used["day"] != day:
+        _used.update(day=day, calls=0)
+    if _used["calls"] >= limit:
+        raise SpeechError("Sarvam voice: today's limit is used up.")
+    _used["calls"] += 1
+
+
 def _multipart(fields: dict[str, str], audio: bytes, content_type: str) -> tuple[bytes, str]:
     boundary = uuid.uuid4().hex
     body = b""
