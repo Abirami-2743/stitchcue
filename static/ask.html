@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask, StitchCue</title>
+  <meta name="description" content="Speak a tailoring order, read it back, and cut only after the customer says yes.">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">StitchCue</a>
+    <nav><a href="/#reviews">Reviews</a><a href="/desk">Order desk</a><a href="/ask">Ask</a></nav>
+  </header>
+  <main class="narrow">
+    <section class="speak">
+      <h1>Ask about your orders</h1>
+      <p class="hint">This mic only answers questions. To take a new order, use the <a href="/desk">order desk</a>.</p>
+      <label for="lang">Speaking language</label>
+      <select id="lang"></select>
+      <button id="mic" class="mic ask-mic" type="button" aria-pressed="false">Tap and speak</button>
+      <p id="mic-help" class="hint"></p>
+      <div class="row">
+        <button id="due" type="button">What is due this week?</button>
+      </div>
+      <form id="say">
+        <label for="text">Or type your question</label>
+        <textarea id="text" rows="2" maxlength="1000" placeholder="Read Priya's order"></textarea>
+        <div class="row"><button class="primary">Ask</button></div>
+      </form>
+      <p id="heard" class="hint"></p>
+      <p id="message" class="answer" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/ask.js"></script>
+</body>
+</html>

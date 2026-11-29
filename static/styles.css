@@ -108,3 +108,15 @@ nav { display: flex; gap: 18px; font-weight: 600; }
 .heard { background: var(--tape); border-radius: 6px; padding: 10px 14px; overflow-wrap: anywhere; }
 .slip h1 { font-size: 1.5rem; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.sizes div.changed { border-color: #1b5fd9; background: #e5eefc; }
+.ask { font-weight: 600; background: #fff1c2; padding: 8px 12px; border-radius: 6px; }
+.sizes div.missing { background: #fff6d6; }
+.mic.ask-mic { background: var(--ink); color: #fff; }
+.mic.ask-mic[aria-pressed="true"] { background: var(--thread); }
+.answer { font-size: 1.15rem; }
+#message.answer { color: var(--ink); background: var(--paper); padding: 14px 16px; border-left: 6px solid var(--ink); }
+#message.answer:empty { display: none; }
+@media (max-width: 420px) { header { flex-wrap: wrap; } nav { gap: 14px; } }
+.mic-state { margin: 0; text-align: center; font-weight: 600; color: var(--thread); }
+.mic-state:empty { display: none; }
+#pad { margin-bottom: 16px; }

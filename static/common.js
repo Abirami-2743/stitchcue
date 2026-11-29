@@ -9,11 +9,16 @@ function el(tag, props = {}, ...children) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(`/api${path}`, {
-    ...options,
-    headers: { "Content-Type": "application/json" },
-    body: options.body && JSON.stringify(options.body),
-  });
+  let response;
+  try {
+    response = await fetch(`/api${path}`, {
+      ...options,
+      headers: { "Content-Type": "application/json" },
+      body: options.body && JSON.stringify(options.body),
+    });
+  } catch {
+    throw new Error("No connection. Your words are kept in the box; send them again when you're back.");
+  }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -23,6 +28,9 @@ async function api(path, options = {}) {
 }
 
 const say = (text) => { $("message").textContent = text; };
+
+/** Listening, Thinking or Speaking, shown under the mic. */
+const setState = (text) => { const node = $("mic-state"); if (node) node.textContent = text; };
 
 // Notes carried from one page to the next; the app still works if storage is blocked.
 function remember(id, note) {
@@ -154,6 +162,7 @@ function toggleMic(submit) {
   const setPressed = (on) => {
     $("mic").setAttribute("aria-pressed", on);
     $("mic").textContent = on ? "Listening, tap when done" : "Tap and speak";
+    setState(on ? "Listening" : "");
   };
   state.listening = listen(
     (text) => { $("text").value = text; submit(text); },
@@ -164,32 +173,68 @@ function toggleMic(submit) {
 }
 
 let player;
+let lastSpoken = null;
+
+function stopSpeaking() {
+  player?.pause();
+  window.speechSynthesis?.cancel();
+}
 
 /** Sarvam voice when a key is set; otherwise, or if it fails, the browser's voice. */
-async function speak(text, button) {
-  // messages appear on the button itself, where the person is looking
-  const label = button.textContent;
+async function speak(text, url, button) {
+  if (!text) return;
+  lastSpoken = { text, url };
+  stopSpeaking();
+  const label = button?.textContent;
+  // messages appear on the button when there is one, where the person is looking
   const report = (message) => {
+    if (!button) return;
     button.textContent = message;
     setTimeout(() => { button.textContent = label; }, 6000);
   };
-  if (!state.config.cloud_voice.enabled) return speakBrowser(text, report);
-  button.disabled = true;
-  button.textContent = "Preparing audio...";
+  if (!state.config.cloud_voice.enabled || !url) return speakBrowser(text, report);
+  if (button) button.textContent = "Preparing audio...";
   try {
-    const response = await fetch(`/api/orders/${state.order.id}/speech-audio?lang=${$("lang").value}`);
+    const response = await fetch(url);
     if (!response.ok) throw new Error((await response.json()).detail);
-    player?.pause();
     player = new Audio(URL.createObjectURL(await response.blob()));
+    player.onplay = () => setState("Speaking");
+    player.onpause = player.onended = () => setState("");
     await player.play();
-    button.textContent = label;
+    if (button) button.textContent = label;
   } catch (error) {
-    button.textContent = label;
-    say(error.message);
+    if (button) { button.textContent = label; say(error.message); }
     speakBrowser(text, report);
-  } finally {
-    button.disabled = false;
   }
+}
+
+let pending = null; // a command waiting for yes or no
+
+/** Handle spoken commands. Returns false when the words are ordinary order details. */
+async function handleCommand(text, orderId, onDone) {
+  const lang = $("lang").value;
+  const result = await api("/command", {
+    method: "POST", body: { text, lang, order_id: orderId, pending: Boolean(pending) },
+  });
+  if (result.intent === null) return false;
+  $("text").value = "";
+  const announce = (r) => { say(r.say); speak(r.say, r.audio && `/api/spoken/${r.audio}`); };
+  if (pending) {
+    const action = pending;
+    pending = null;
+    if (result.intent !== "yes") { announce(result); return true; }
+    if (action.intent === "cancel") await api(`/orders/${action.order_id}`, { method: "DELETE" });
+    else await api(`/orders/${action.order_id}/complete`, { method: "POST", body: { version: action.version } });
+    await onDone(action);
+    return true;
+  }
+  if (result.intent === "stop") stopSpeaking();
+  else if (result.intent === "repeat") lastSpoken ? speak(lastSpoken.text, lastSpoken.url) : say("Nothing to repeat yet.");
+  else {
+    if (result.intent === "cancel" || result.intent === "completed") pending = result;
+    announce(result);
+  }
+  return true;
 }
 
 function speakBrowser(text, report) {
@@ -206,6 +251,8 @@ function speakBrowser(text, report) {
   utterance.lang = locale;
   if (voice) utterance.voice = voice;
   utterance.rate = 0.9;
+  utterance.onstart = () => setState("Speaking");
+  utterance.onend = utterance.onerror = () => setState("");
   window.speechSynthesis.speak(utterance);
 }
 
@@ -226,6 +273,17 @@ function setupInput(submit) {
   } else {
     $("mic-help").textContent = "Voice input is handled by your browser and needs internet in Chrome.";
   }
-  $("mic").onclick = () => toggleMic(submit);
-  $("say").onsubmit = (event) => { event.preventDefault(); submit($("text").value); };
+  $("mic").after(el("p", { id: "mic-state", className: "mic-state", role: "status" }));
+  // Unsent words survive a dropped network or a reload.
+  const key = `unsent${location.pathname}${location.search}`;
+  const keep = () => { try { localStorage.setItem(key, $("text").value); } catch { /* optional */ } };
+  try { $("text").value = localStorage.getItem(key) || ""; } catch { /* optional */ }
+  const send = async (text) => {
+    keep();
+    setState("Thinking");
+    try { await submit(text); } finally { keep(); setState(""); }
+  };
+  $("text").oninput = keep;
+  $("mic").onclick = () => toggleMic(send);
+  $("say").onsubmit = (event) => { event.preventDefault(); send($("text").value); };
 }

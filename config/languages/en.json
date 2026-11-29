@@ -38,5 +38,27 @@
   "October",
   "November",
   "December"
- ]
+ ],
+ "replies": {
+  "ask_name": "What is the customer's name?",
+  "ask_garment": "Which garment is this?",
+  "ask_measurement": "What is the {field} measurement?",
+  "ask_due": "When is it due?",
+  "changed": "{field} changed from {old} to {new}.",
+  "due_intro": "{count} due this week.",
+  "due_item": "{name}, {date}, {state}.",
+  "due_none": "Nothing is due this week.",
+  "confirmed": "confirmed",
+  "unconfirmed": "not confirmed",
+  "not_confirmed": "Not confirmed. Please check before cutting.",
+  "not_found": "Say the customer's name, or open the order first.",
+  "several": "{count} orders match: {list}. Say read order, then the number.",
+  "cancel_ask": "Cancel this order? Say yes or no.",
+  "complete_ask": "Mark {name}'s order as completed? Say yes or no.",
+  "kept": "Okay, nothing changed.",
+  "several_item": "order {id}, {name}, {garment}, due {date}",
+  "several_phone": ", phone ending {digits}",
+  "retry_repeat": "Please repeat the {field} measurement.",
+  "retry_number": "Say only the number, for example, twenty-eight."
+ }
 }

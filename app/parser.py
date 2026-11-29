@@ -11,6 +11,8 @@ from .translate import to_english
 
 NUM = r"(\d+(?:\.\d+)?)"
 WEEKDAYS = [d.lower() for d in calendar.day_name]
+# thirteen/thirty ... nineteen/ninety are easy to mishear
+SOUND_ALIKE = {a: b for teen in range(13, 20) for a, b in ((teen, (teen - 10) * 10), ((teen - 10) * 10, teen))}
 MONTHS = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
 
 
@@ -80,6 +82,9 @@ def parse_order(text: str, config: dict, today: date, lang: str = "en", current_
     clean = normalise(to_english(text, config["languages"][lang]["words"]))
     fields: dict = {}
     warnings: list[str] = []
+    # "length one five" -> 15: two single digits right after a measurement word
+    names = "|".join(re.escape(w) for spec in config["measurements"].values() for w in spec["words"])
+    clean = re.sub(rf"\b({names})\b((?: is| to)?) (\d) (\d)\b(?! *\d)", r"\1\2 \3\4", clean)
 
     # "32, no, 34" keeps 34 and says so
     words = _alternation(kw["self_correction"])
@@ -133,7 +138,11 @@ def parse_order(text: str, config: dict, today: date, lang: str = "en", current_
         if low <= value <= high:
             measurements[key] = value
         else:
-            warnings.append(f"{spec['label']} {value:g} looks wrong. Say it again.")
+            other = SOUND_ALIKE.get(value)
+            if other and low <= other <= high:
+                warnings.append(f"{spec['label']}: did you mean {other} or {value:g}? Say it digit by digit.")
+            else:
+                warnings.append(f"{spec['label']} {value:g} looks wrong. Say it again.")
     if measurements:
         fields["measurements"] = measurements
     for key in ("front_neck", "back_neck"):  # "deep back neck" has no number: ask, never guess

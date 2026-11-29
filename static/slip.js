@@ -5,8 +5,9 @@ async function run(action) {
   say("");
   try { await action(); } catch (error) { say(error.message); }
   const warnings = state.order?.warnings;
-  const fresh = await api(`/orders/${id}`);
-  state.order = { ...fresh, warnings };
+  try {
+    state.order = { ...(await api(`/orders/${id}`)), warnings };
+  } catch { return; } // offline or discarded: keep what is on screen and its message
   renderSlip();
 }
 
@@ -15,13 +16,64 @@ function showHeard(text) {
   $("heard").textContent = text ? `Heard: "${text}". Check the slip matches.` : "";
 }
 
+let misses = 0;
+
+/** Nothing understood: ask again, then ask for the number only, then show a number pad. */
+function retry(order) {
+  const prompts = order.retries[$("lang").value];
+  if (!prompts.length) return;
+  misses += 1;
+  if (misses <= prompts.length) {
+    say(prompts[misses - 1]);
+    return speak(prompts[misses - 1]);
+  }
+  const input = el("input", { type: "number", inputMode: "decimal", step: "0.25", min: 0, required: true });
+  input.setAttribute("aria-label", order.asks[$("lang").value]);
+  const pad = el("form", { id: "pad" }, el("label", { textContent: order.asks[$("lang").value] }), input,
+    el("button", { className: "primary", textContent: "Add number" }));
+  pad.onsubmit = (event) => { event.preventDefault(); pad.remove(); submit(input.value); };
+  $("pad")?.remove();
+  $("message").after(pad);
+  input.focus();
+}
+
 function submit(text) {
   if (!text.trim()) return say("Say or type the change first.");
   showHeard(text);
   return run(async () => {
+    const isCommand = await handleCommand(text, id, async (action) => {
+      if (action.intent === "cancel") location.href = "/desk";
+    });
+    if (isCommand) return;
+    const before = state.order.version;
     state.order = await api(`/orders/${id}/speech`, { method: "POST", body: { text, lang: $("lang").value } });
+    if (state.order.version === before && state.order.status === "draft") {
+      $("text").value = "";
+      return retry(state.order);
+    }
+    misses = 0;
+    $("pad")?.remove();
+    state.changed = state.order.changed || [];
     $("text").value = "";
+    speakNext(state.order);
   });
+}
+
+const audioUrl = (kind) => `/api/orders/${id}/speech-audio?lang=${$("lang").value}&kind=${kind}`;
+
+/** Say what changed, otherwise ask for the next missing detail. */
+function speakNext(order) {
+  const lang = $("lang").value;
+  if (order.announcement) speak(order.announcement, `/api/spoken/${order.announcement_audio}`);
+  else if (order.asks[lang]) speak(order.asks[lang], audioUrl("ask"));
+}
+
+function share(order) {
+  const text = order.summaries[$("lang").value];
+  const copy = () => navigator.clipboard.writeText(text)
+    .then(() => say("Copied. Paste it into a message to the customer."), () => say(text));
+  if (navigator.share) navigator.share({ text }).catch(copy);
+  else copy();
 }
 
 const confirmOrder = (reply) => run(async () => {
@@ -65,6 +117,7 @@ function renderSlip() {
     .map((k) => {
       const box = fact(config.measurements[k].label, data.measurements[k] ?? "?");
       if (data.measurements[k] == null) box.className = "missing";
+      else if (state.changed?.includes(k)) box.className = "changed";
       return box;
     }));
 
@@ -80,6 +133,7 @@ function renderSlip() {
   body.replaceChildren(
     el("p", { className: "who", textContent: `${data.customer_name ?? "Name needed"}, ${garment?.label ?? "garment needed"}` }),
     sizes, facts,
+    order.asks[$("lang").value] ? el("p", { className: "ask", textContent: order.asks[$("lang").value] }) : "",
     issues.length ? el("ul", { className: "todo" }, ...issues.map((t) => el("li", { textContent: t }))) : "",
     order.status !== "draft" ? progressPanel(order)
       : order.customer_reply && !order.problems.length ? tailorPanel() : readBackPanel(order),
@@ -94,6 +148,7 @@ function progressPanel(order) {
       className: "stamp",
       textContent: order.status === "confirmed" ? "Customer and tailor confirmed. Ready to cut." : `Order status: ${order.status}`,
     }),
+    el("button", { type: "button", textContent: "Share customer copy", onclick: () => share(order) }),
     order.next_status && el("button", {
       type: "button", className: "primary", textContent: `Mark as ${order.next_status}`, onclick: advance,
     }),
@@ -159,7 +214,7 @@ function readBackPanel(order) {
   return el("div", { className: "readback" },
     el("h3", { textContent: ready ? "Read this to the customer" : "Finish the slip to confirm" }),
     ready && el("blockquote", { textContent: order.read_backs[$("lang").value] }),
-    ready && el("button", { type: "button", textContent: "Play read-back aloud", onclick: (event) => speak(order.read_backs[$("lang").value], event.target) }),
+    ready && el("button", { type: "button", textContent: "Play read-back aloud", onclick: (event) => speak(order.read_backs[$("lang").value], audioUrl("readback"), event.target) }),
     form);
 }
 
@@ -172,6 +227,7 @@ async function start() {
   setupInput(submit);
   window.speechSynthesis?.getVoices(); // voices load lazily
   renderSlip();
+  if (note.heard) speakNext(state.order); // just created: ask the first question aloud
 }
 
 start().catch((error) => {

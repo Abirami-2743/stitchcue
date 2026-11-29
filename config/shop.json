@@ -418,12 +418,18 @@
  "examples": [
   "Customer Priya, blouse, chest 34, waist 28, shoulder 14, length 15, sleeve 10, front neck 7, back neck 8, boat neck, due Friday, price 600, advance 200",
   "Order for Arjun, shirt, chest 40, length 29, full sleeves, delivery in 10 days, charge 550",
-  "Change waist to thirty two"
+  "Change waist to thirty two",
+  "What is due this week?",
+  "Read Priya's order"
  ],
  "cloud_speech": {
   "url": "https://api.sarvam.ai/text-to-speech",
   "model": "bulbul:v3",
   "speaker": "shubh",
   "pace": 0.9
- }
+ },
+ "sample_orders": [
+  "Customer Lakshmi, blouse, chest 36, waist 30, shoulder 14, length 15, sleeve 8, front neck 6, back neck 8, due in 2 days, price 650",
+  "Customer Divya, blouse, chest 32, waist 26, length 14, due in 5 days, price 500"
+ ]
 }

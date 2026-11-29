@@ -1,4 +1,6 @@
 """HTTP API plus the static web app."""
+import hashlib
+import re
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -8,10 +10,10 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import store, stt
+from . import assistant, store, stt
 from .config import ROOT, get_config
 from .orders import empty_order, merge, next_status, problems, read_back
-from .parser import is_yes, parse_order
+from .parser import is_yes, normalise, parse_order
 
 app = FastAPI(title="StitchCue")
 
@@ -31,6 +33,13 @@ class Version(BaseModel):
     version: int
 
 
+class Command(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    lang: str = "en"
+    order_id: int | None = None
+    pending: bool = False  # True when this is the yes/no answer to a command
+
+
 class Review(BaseModel):
     rating: int = Field(ge=1, le=5)
     comment: str = Field(min_length=3, max_length=300)
@@ -46,11 +55,38 @@ def known(lang: str) -> str:
     return lang
 
 
+# Only sentences the server itself wrote can be turned into audio.
+spoken: dict[str, tuple[str, str]] = {}
+
+
+def remember(sentence: str, lang: str) -> str:
+    key = hashlib.sha256(f"{lang}:{sentence}".encode()).hexdigest()[:20]
+    spoken[key] = (sentence, lang)
+    while len(spoken) > 200:
+        spoken.pop(next(iter(spoken)))
+    return key
+
+
+def audio_for(sentence: str, lang: str) -> Response:
+    config = get_config()
+    if not stt.api_key():
+        raise HTTPException(503, "Sarvam voice: key not set.")
+    try:
+        audio = stt.synthesise(sentence, config["languages"][lang]["locale"], config["cloud_speech"])
+    except stt.SpeechError as error:
+        raise HTTPException(502, str(error)) from error
+    return Response(audio, media_type="audio/mpeg")
+
+
 def view(order: dict, warnings: list[str] | None = None) -> dict:
     config = get_config()
     blocking = problems(order["data"], config, today()) if order["status"] == "draft" else []
     return {**order, "problems": blocking, "warnings": warnings or [],
             "read_backs": {code: read_back(order["data"], config, code) for code in config["languages"]},
+            "summaries": {code: assistant.summary(order["data"], config, code) for code in config["languages"]},
+            "asks": {code: assistant.next_question(order["data"], config, code) if order["status"] == "draft" else None
+                     for code in config["languages"]},
+            "retries": {code: assistant.retry_prompts(order["data"], config, code) for code in config["languages"]},
             "next_status": next_status(order["status"], config),
             "reviewed": any(r["order_id"] == order["id"] for r in store.reviews())}
 
@@ -101,18 +137,79 @@ async def transcribe(request: Request, lang: str = "en"):
 
 
 @app.get("/api/orders/{order_id}/speech-audio")
-def read_back_audio(order_id: int, lang: str = "en"):
-    """Audio of the server's own read-back, so the endpoint can't be used to speak arbitrary text."""
+def read_back_audio(order_id: int, lang: str = "en", kind: str = "readback"):
+    config, data = get_config(), load(order_id)["data"]
+    known(lang)
+    sentence = (assistant.next_question(data, config, lang) if kind == "ask" else None) \
+        or read_back(data, config, lang)
+    return audio_for(sentence, lang)
+
+
+@app.get("/api/spoken/{key}")
+def spoken_audio(key: str):
+    if key not in spoken:
+        raise HTTPException(404, "That sentence has expired.")
+    return audio_for(*spoken[key])
+
+
+@app.post("/api/command")
+def command(body: Command):
+    """Voice commands. Returns intent=None when the words are ordinary order details."""
+    config, lang = get_config(), known(body.lang)
+    say = config["languages"][lang]["replies"]
+
+    def reply(intent, sentence="", order=None):
+        return {"intent": intent, "say": sentence, "audio": remember(sentence, lang) if sentence else None,
+                "order_id": order["id"] if order else None, "version": order["version"] if order else None}
+
+    if body.pending:
+        yes = is_yes(body.text, config, lang)
+        return reply("yes" if yes else "no", "" if yes else say["kept"])
+    intent = assistant.detect(body.text, config, lang)
+    if intent in (None, "repeat", "stop"):
+        return reply(intent)
+    orders = store.all_orders()
+    if intent == "due_week":
+        return reply(intent, assistant.due_this_week(orders, config, lang, today()))
+    matches = assistant.find_orders(body.text, orders, config, lang)
+    if not matches and body.order_id:
+        matches = [load(body.order_id)]
+    if len(matches) > 1:
+        return reply("none", assistant.list_matches(matches, config, lang))
+    if not matches:
+        return reply("none", say["not_found"])
+    order = matches[0]
+    if intent == "read":
+        warning = say["not_confirmed"] + " " if order["status"] == "draft" else ""
+        return reply(intent, warning + assistant.summary(order["data"], config, lang), order)
+    if intent == "cancel":
+        if order["status"] != "draft":
+            return reply("none", "Only drafts can be discarded.")
+        return reply(intent, say["cancel_ask"], order)
+    if order["status"] == "draft":
+        return reply("none", say["not_confirmed"], order)
+    return reply(intent, say["complete_ask"].format(name=order["data"].get("customer_name")), order)
+
+
+@app.post("/api/orders/{order_id}/complete")
+def complete(order_id: int, body: Version):
+    order, last = load(order_id), get_config()["statuses"][-1]
+    if order["status"] in ("draft", last):
+        raise HTTPException(409, "Only a confirmed, unfinished order can be completed.")
+    save(order, body.version, status=last)
+    return view(load(order_id))
+
+
+@app.post("/api/samples", status_code=201)
+def load_samples():
+    """Two demo orders, only into an empty board."""
     config = get_config()
-    pack = config["languages"][known(lang)]
-    if not stt.api_key():
-        raise HTTPException(503, "Sarvam voice: key not set.")
-    sentence = read_back(load(order_id)["data"], config, lang)
-    try:
-        audio = stt.synthesise(sentence, pack["locale"], config["cloud_speech"])
-    except stt.SpeechError as error:
-        raise HTTPException(502, str(error)) from error
-    return Response(audio, media_type="audio/mpeg")
+    if store.all_orders():
+        raise HTTPException(409, "Sample orders load only into an empty board.")
+    for text in config["sample_orders"]:
+        heard, _ = parse_order(text, config, today())
+        store.create(merge(empty_order(), heard, config))
+    return {"ok": True}
 
 
 @app.get("/api/orders")
@@ -126,7 +223,15 @@ def new_order(speech: Speech):
     heard, warnings = parse_order(speech.text, config, today(), known(speech.lang))
     if not heard:
         raise HTTPException(422, warnings[0] if warnings else "No order details heard. Try one of the examples.")
-    return view(store.create(merge(empty_order(), heard, config)), warnings)
+    data = merge(empty_order(), heard, config)
+    name = data.get("customer_name")
+    others = assistant.same_first_name(name, store.all_orders(), config) if name else []
+    order = store.create(data)
+    if others:
+        numbers = ", ".join(f"#{o['id']}" for o in others)
+        warnings = [*warnings, f"{name.split()[0]} also has order {numbers}. This is a new order, #{order['id']}. "
+                               "Add a phone number or second name to tell them apart."]
+    return view(order, warnings)
 
 
 @app.post("/api/orders/{order_id}/speech")
@@ -135,12 +240,22 @@ def add_speech(order_id: int, speech: Speech):
     config, order = get_config(), load(order_id)
     if order["status"] not in ("draft", "confirmed"):
         raise HTTPException(409, "Cutting has started, so this order can no longer be changed.")
-    heard, warnings = parse_order(speech.text, config, today(), known(speech.lang), order["data"].get("garment"))
+    lang, text = known(speech.lang), speech.text
+    # A bare number answers the question that was just asked ("What is the shoulder measurement?")
+    number = normalise(text).replace("|", "").strip()
+    field = assistant.missing_measurement(order["data"], config)
+    if field and re.fullmatch(r"\d+(\.\d+)?", number):
+        text, lang = f"{config['measurements'][field]['words'][0]} {number}", "en"
+    heard, warnings = parse_order(text, config, today(), lang, order["data"].get("garment"))
     data = merge(order["data"], heard, config)
     if data == order["data"]:
         return view(order, warnings or ["Nothing changed. Try 'change waist to 32'."])
+    changed, announcement = assistant.changes(order["data"], data, config, speech.lang)
+    data["corrections"] = order["data"].get("corrections", 0) + len(changed)
     save(order, order["version"], data=data, status="draft", confirmed_at=None, customer_reply=None)
-    return view(load(order_id), warnings)
+    result = view(load(order_id), warnings)
+    return {**result, "changed": changed, "announcement": announcement,
+            "announcement_audio": remember(announcement, speech.lang) if announcement else None}
 
 
 @app.post("/api/orders/{order_id}/confirm")
@@ -217,5 +332,5 @@ def page(name: str):
     return serve
 
 
-for route, name in {"/": "index", "/desk": "desk", "/slip": "slip"}.items():
+for route, name in {"/": "index", "/desk": "desk", "/slip": "slip", "/ask": "ask"}.items():
     app.get(route, include_in_schema=False)(page(name))

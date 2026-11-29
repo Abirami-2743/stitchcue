@@ -5,7 +5,9 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
+from app.assistant import detect
 from app.config import get_config
+from app.names import mentions
 from app.main import app
 from app.numbers import words_to_digits
 from app.parser import is_yes, parse_date, parse_order
@@ -134,7 +136,7 @@ def test_review_only_after_delivery_and_only_once(client):
     assert client.get("/api/reviews").json()[0]["name"] == "Priya"
 
 
-@pytest.mark.parametrize("path", ["/", "/desk", "/slip?id=1"])
+@pytest.mark.parametrize("path", ["/", "/desk", "/slip?id=1", "/ask"])
 def test_pages_load(client, path):
     assert client.get(path).status_code == 200
 
@@ -278,3 +280,95 @@ def test_real_sarvam_tamil_transcript():
     assert fields["measurements"] == {"chest": 36, "waist": 30, "shoulder": 14, "length": 15,
                                       "sleeve": 10, "front_neck": 7, "back_neck": 8}
     assert (fields["due_date"], fields["price"], fields["advance"]) == ("2026-12-04", 700, 250)
+
+
+def test_asks_one_question_and_accepts_a_bare_number(client):
+    order = client.post("/api/orders", json={"text": "customer Meena blouse chest 34 waist 28"}).json()
+    assert order["asks"]["en"] == "What is the shoulder measurement?"
+    after = client.post(f"/api/orders/{order['id']}/speech", json={"text": "fourteen"}).json()
+    assert after["data"]["measurements"]["shoulder"] == 14
+
+
+def test_change_is_announced(client):
+    order = client.post("/api/orders", json={"text": FULL}).json()
+    after = client.post(f"/api/orders/{order['id']}/speech", json={"text": "back neck 7"}).json()
+    assert after["changed"] == ["back_neck"] and "from 8 to 7" in after["announcement"]
+    assert after["data"]["corrections"] == 1
+
+
+@pytest.mark.parametrize("lang,text,intent", [
+    ("en", "What is due this week?", "due_week"), ("en", "Read Priya's order", "read"),
+    ("en", "repeat", "repeat"), ("ta", "இந்த வாரம் என்ன due", "due_week"), ("ta", "Priya ஆர்டர் படிங்க", "read"),
+    ("hi", "इस हफ्ते क्या देना है", "due_week"), ("hi", "Priya का ऑर्डर पढ़ो", "read"),
+    ("en", FULL, None), ("en", "change waist to 30", None),
+])
+def test_command_detection(lang, text, intent):
+    assert detect(text, CONFIG, lang) == intent
+
+
+def test_commands_read_due_and_complete(client):
+    assert client.post("/api/samples").status_code == 201
+    assert client.post("/api/samples").status_code == 409
+    due = client.post("/api/command", json={"text": "what is due this week"}).json()["say"]
+    assert due.index("Lakshmi") < due.index("Divya") and "not confirmed" in due
+    read = client.post("/api/command", json={"text": "read Lakshmi's order"}).json()
+    assert read["say"].startswith("Not confirmed")
+    order = client.get(f"/api/orders/{read['order_id']}").json()
+    both_yes(client, order)
+    ask = client.post("/api/command", json={"text": "Lakshmi order completed"}).json()
+    assert ask["intent"] == "completed"
+    done = client.post(f"/api/orders/{ask['order_id']}/complete", json={"version": ask["version"]}).json()
+    assert done["status"] == "delivered"
+
+
+@pytest.mark.parametrize("lang,text", [
+    ("hi", "प्रिया का order बताओ।"), ("ta", "பிரியா ஆர்டர் சொல்லுங்க"), ("en", "read Priya's order"),
+])
+def test_name_is_found_across_scripts(client, lang, text):
+    client.post("/api/orders", json={"text": FULL})
+    result = client.post("/api/command", json={"text": text, "lang": lang}).json()
+    assert result["intent"] == "read" and "Priya" in result["say"]
+
+
+def test_two_priyas_are_listed_then_chosen_by_number(client):
+    first = client.post("/api/orders", json={"text": FULL}).json()
+    second = client.post("/api/orders", json={"text": FULL}).json()
+    result = client.post("/api/command", json={"text": "read Priya's order"}).json()
+    assert result["intent"] == "none"
+    assert f"order {first['id']}" in result["say"] and f"order {second['id']}" in result["say"]
+    chosen = client.post("/api/command", json={"text": f"read order {second['id']}"}).json()
+    assert chosen["order_id"] == second["id"]
+
+
+def test_different_names_do_not_match():
+    assert not mentions("read Priyanka order", "Priya")
+    assert not mentions("मीना का order", "Priya")
+
+
+def test_sound_alike_numbers_are_questioned_not_swapped():
+    fields, warnings = parse_order("blouse length 50", CONFIG, TODAY)
+    assert "measurements" not in fields and "15 or 50" in warnings[0]
+    assert parse_order("blouse length one five", CONFIG, TODAY)[0]["measurements"] == {"length": 15}
+
+
+def test_same_names_are_flagged_and_told_apart(client):
+    first = client.post("/api/orders", json={"text": "customer Priya, blouse, chest 36, due Friday"}).json()
+    second = client.post("/api/orders", json={"text": "customer Priya Kumar, blouse, chest 40, phone 9876543210, due Friday"}).json()
+    assert second["data"]["customer_name"] == "Priya Kumar"
+    assert any(f"#{first['id']}" in w for w in second["warnings"])
+
+    both = client.post("/api/command", json={"text": "read Priya's order"}).json()["say"]
+    assert "Priya Kumar" in both and "3 2 1 0" in both
+    one = client.post("/api/command", json={"text": "read Priya Kumar's order"}).json()
+    assert one["order_id"] == second["id"] and "Chest 40" in one["say"]
+    hindi = client.post("/api/command", json={"text": "प्रिया का order बताओ", "lang": "hi"}).json()["say"]
+    assert "Priya Kumar" in hindi
+
+    client.post(f"/api/orders/{second['id']}/speech", json={"text": "chest 42", "version": second["version"]})
+    assert client.get(f"/api/orders/{first['id']}").json()["data"]["measurements"]["chest"] == 36
+
+
+def test_names_match_between_tamil_and_hindi():
+    from app.names import mentions
+    assert mentions("பிரியா ஆர்டர்", "प्रिया") and mentions("प्रिया का", "பிரியா")
+    assert not mentions("priyanka order", "Priya")
