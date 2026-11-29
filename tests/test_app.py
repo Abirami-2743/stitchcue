@@ -372,3 +372,12 @@ def test_names_match_between_tamil_and_hindi():
     from app.names import mentions
     assert mentions("பிரியா ஆர்டர்", "प्रिया") and mentions("प्रिया का", "பிரியா")
     assert not mentions("priyanka order", "Priya")
+
+
+def test_app_can_be_installed_on_a_phone(client):
+    for page in ("/", "/desk", "/ask", "/slip"):
+        assert "/static/manifest.json" in client.get(page).text
+    manifest = client.get("/static/manifest.json").json()
+    assert manifest["display"] == "standalone"
+    for icon in manifest["icons"]:
+        assert client.get(icon["src"]).headers["content-type"] == "image/png"
