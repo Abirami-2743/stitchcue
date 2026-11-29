@@ -60,6 +60,12 @@ def summary(data: dict, config: dict, lang: str) -> str:
     return f"{config['shop_name']}: " + read_back(data, config, lang).removesuffix(question).strip()
 
 
+def tailor_summary(data: dict, config: dict, lang: str) -> str:
+    """The order told to the tailor: no greeting to the customer and no question."""
+    question = config["languages"][lang]["readback"]["question"]
+    return read_back(data, config, lang, "tailor_intro").removesuffix(question).strip()
+
+
 def detect(text: str, config: dict, lang: str) -> str | None:
     """Is this a command rather than order details?"""
     clean = normalise(to_english(text, config["languages"][lang]["words"])).replace("|", " ")

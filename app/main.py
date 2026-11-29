@@ -119,7 +119,7 @@ def health():
 @app.get("/api/config")
 def config_for_browser():
     config = get_config()
-    languages = {code: {k: pack[k] for k in ("name", "locale", "example")}
+    languages = {code: {k: pack[k] for k in ("name", "locale", "example", "ask_help", "ask_missed")}
                  for code, pack in config["languages"].items()}
     return {**config, "languages": languages,
             "cloud_voice": {"enabled": bool(stt.api_key()), "max_seconds": config["cloud_voice"]["max_seconds"]}}
@@ -190,7 +190,7 @@ def command(body: Command):
     order = matches[0]
     if intent == "read":
         warning = say["not_confirmed"] + " " if order["status"] == "draft" else ""
-        return reply(intent, warning + assistant.summary(order["data"], config, lang), order)
+        return reply(intent, warning + assistant.tailor_summary(order["data"], config, lang), order)
     if intent == "cancel":
         if order["status"] != "draft":
             return reply("none", "Only drafts can be discarded.")

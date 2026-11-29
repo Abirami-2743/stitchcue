@@ -1,9 +1,12 @@
 {
+ "ask_help": "Ask: “what is due this week?” or “read Meena's order”.",
+ "ask_missed": "Sorry, I didn't understand that question.",
  "name": "English",
  "locale": "en-IN",
  "words": {},
  "example": "Customer Priya, blouse, chest 34, waist 28, shoulder 14, length 15, sleeve 10, front neck 7, back neck 8, boat neck, due Friday, price 600, advance 200",
  "readback": {
+  "tailor_intro": "{name}'s {garment} order.",
   "intro": "{name}, please check your {garment} order.",
   "sizes": "In inches: {list}.",
   "note": "Note: {note}.",

@@ -392,3 +392,36 @@ def test_paid_voice_has_a_daily_limit(client, monkeypatch):
     monkeypatch.setattr(stt, "transcribe", lambda *args: "chest 36")
     send = lambda: client.post("/api/transcribe", content=b"audio", headers={"Content-Type": "audio/webm"})
     assert [send().status_code for _ in range(3)] == [200, 200, 429]
+
+
+def test_everyday_tamil_due_questions():
+    from app import assistant
+    from app.config import get_config
+    for text in ("இந்த வாரம் என்ன தரணும்?", "இந்த வாரம் தர வேண்டிய ஆர்டர் என்ன?", "இந்த வாரம் என்ன குடுக்கணும்?"):
+        assert assistant.detect(text, get_config(), "ta") == "due_week"
+
+
+def test_reading_an_order_speaks_to_the_tailor(client):
+    order = client.post("/api/orders", json={"text": "customer Meena, blouse, chest 34, due Friday"}).json()
+    told = client.post("/api/command", json={"text": "read Meena's order"}).json()["say"]
+    assert "Meena's blouse order." in told and "please check" not in told and "Is this correct" not in told
+    assert "please check" in order["read_backs"]["en"]  # the customer's read-back is unchanged
+
+
+@pytest.mark.parametrize("lang,said,weekday", [
+    ("ta", "செவ்வாய்க்கிழமை", 1), ("ta", "செவ்வாய் கிழமை வேணும்", 1), ("ta", "வெள்ளிக்கிழமைக்குள்ள", 4),
+    ("ta", "திங்கட்கிழமை டெலிவரி", 0), ("ta", "ஞாயித்துக்கிழமை", 6), ("ta", "வியாழக்கிழமை தரணும்", 3),
+    ("hi", "मंगलवार तक", 1), ("hi", "शुक्र वार को चाहिए", 4), ("hi", "इतवार", 6), ("en", "Tuesday", 1),
+])
+def test_weekdays_in_each_language(lang, said, weekday):
+    from app.config import get_config
+    from app.parser import parse_order
+    fields, _ = parse_order(said, get_config(), date(2026, 11, 29), lang)
+    assert date.fromisoformat(fields["due_date"]).weekday() == weekday
+
+
+def test_names_that_look_like_days_are_not_dates():
+    from app.config import get_config
+    from app.parser import parse_order
+    fields, _ = parse_order("customer रवि blouse", get_config(), date(2026, 11, 29), "hi")
+    assert fields["customer_name"] == "रवि" and "due_date" not in fields

@@ -33,7 +33,7 @@ def problems(data: dict, config: dict, today: date) -> list[str]:
     return found
 
 
-def read_back(data: dict, config: dict, lang: str = "en") -> str:
+def read_back(data: dict, config: dict, lang: str = "en", intro: str = "intro") -> str:
     """The sentence spoken to the customer, built from that language's templates."""
     pack = config["languages"][lang]
     line, terms = pack["readback"], pack["terms"]
@@ -41,7 +41,7 @@ def read_back(data: dict, config: dict, lang: str = "en") -> str:
     garment = terms.get(key) or config["garments"].get(key, {}).get("label") or terms["garment"]
     if lang == "en":
         garment = garment.lower()
-    parts = [line["intro"].format(name=data.get("customer_name") or terms["customer"], garment=garment)]
+    parts = [line[intro].format(name=data.get("customer_name") or terms["customer"], garment=garment)]
     sizes = [f"{terms.get(k) or config['measurements'][k]['label']} {v:g}" for k, v in data["measurements"].items()]
     if sizes:
         parts.append(line["sizes"].format(list=", ".join(sizes)))

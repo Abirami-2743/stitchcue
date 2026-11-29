@@ -181,6 +181,8 @@ def parse_order(text: str, config: dict, today: date, lang: str = "en", current_
             fields["due_date"] = when.isoformat()
         else:
             warnings.append("Couldn't understand the delivery date. Try 'due Friday' or 'due 5 December'.")
+    elif when := parse_date(re.sub(r"\btoday\b|\b\d+ (?:day|week)s?\b", "", clean), today):
+        fields["due_date"] = when.isoformat()  # just "Tuesday" is a delivery date too
 
     return fields, warnings
 
