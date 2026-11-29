@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DB_PATH: /srv/data/orders.db
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    volumes:
+      - orders:/srv/data
+volumes:
+  orders:

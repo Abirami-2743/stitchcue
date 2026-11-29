@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order desk, StitchCue</title>
+  <meta name="description" content="Speak a tailoring order, read it back, and cut only after the customer says yes.">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">StitchCue</a>
+    <nav><a href="/#reviews">Reviews</a><a href="/desk">Order desk</a></nav>
+  </header>
+  <main>
+    <section class="speak">
+      <h1>New order</h1>
+      <p id="shop" class="hint"></p>
+      <label for="lang">Speaking language</label>
+      <select id="lang"></select>
+      <button id="mic" class="mic" type="button" aria-pressed="false">Tap and speak</button>
+      <p id="mic-help" class="hint"></p>
+      <form id="say">
+        <label for="text">Or type, or dictate into this box with Wispr Flow</label>
+        <textarea id="text" rows="4" maxlength="1000"></textarea>
+        <div class="row"><button class="primary">Create job slip</button></div>
+      </form>
+      <p id="message" role="status" aria-live="polite"></p>
+      <details>
+        <summary>Things you can say</summary>
+        <ul id="examples"></ul>
+      </details>
+    </section>
+    <section class="band">
+      <h2>Order board</h2>
+      <div id="orders"></div>
+    </section>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/desk.js"></script>
+</body>
+</html>

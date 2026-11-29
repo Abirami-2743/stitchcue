@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job slip, StitchCue</title>
+  <meta name="description" content="Speak a tailoring order, read it back, and cut only after the customer says yes.">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">StitchCue</a>
+    <nav><a href="/#reviews">Reviews</a><a href="/desk">Order desk</a></nav>
+  </header>
+  <main class="narrow">
+    <p><a href="/desk">Back to order desk</a></p>
+    <label for="lang">Customer's language</label>
+    <select id="lang"></select>
+    <p id="heard" class="heard" hidden></p>
+    <p id="message" role="status" aria-live="polite"></p>
+    <section class="slip" aria-labelledby="slip-title">
+      <div class="slip-head"><h1 id="slip-title">Job slip</h1><span id="badge" class="badge"></span></div>
+      <div class="tape" role="progressbar" aria-label="Order completeness" aria-valuemin="0" aria-valuemax="100"><div id="tape-fill"></div></div>
+      <div id="slip-body"></div>
+    </section>
+    <section id="correct" class="speak band">
+      <h2>Add or change a detail</h2>
+      <button id="mic" class="mic" type="button" aria-pressed="false">Tap and speak</button>
+      <p id="mic-help" class="hint"></p>
+      <form id="say">
+        <label for="text">Or type the change</label>
+        <textarea id="text" rows="2" maxlength="1000" placeholder="change waist to thirty two"></textarea>
+        <div class="row"><button class="primary">Update slip</button></div>
+      </form>
+    </section>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/slip.js"></script>
+</body>
+</html>

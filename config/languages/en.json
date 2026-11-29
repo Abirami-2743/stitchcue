@@ -1,0 +1,42 @@
+{
+ "name": "English",
+ "locale": "en-IN",
+ "words": {},
+ "example": "Customer Priya, blouse, chest 34, waist 28, shoulder 14, length 15, sleeve 10, front neck 7, back neck 8, boat neck, due Friday, price 600, advance 200",
+ "readback": {
+  "intro": "{name}, please check your {garment} order.",
+  "sizes": "In inches: {list}.",
+  "note": "Note: {note}.",
+  "due": "Ready on {weekday}, {day} {month}.",
+  "price": "Price {price} rupees.",
+  "advance": "Advance {advance}, balance {balance}.",
+  "question": "Is this correct?"
+ },
+ "terms": {
+  "customer": "Customer",
+  "garment": "garment"
+ },
+ "weekdays": [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday"
+ ],
+ "months": [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+ ]
+}

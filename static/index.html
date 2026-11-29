@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StitchCue: voice order desk for tailors</title>
+  <meta name="description" content="Speak a tailoring order, read it back, and cut only after the customer says yes.">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">StitchCue</a>
+    <nav><a href="/#reviews">Reviews</a><a href="/desk">Order desk</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Say the order. Hear it back. Then cut.</h1>
+        <p>StitchCue takes a tailor's spoken order, fills the job slip, and reads it to the customer before any cloth is cut.</p>
+        <div class="row"><a class="button primary" href="/desk">Take an order</a><a class="button" href="#how">See how it works</a></div>
+      </div>
+      <svg class="tailor" viewBox="0 0 480 400" role="img" aria-label="Cartoon tailor stitching cloth on a sewing machine">
+  <circle cx="240" cy="190" r="180" fill="#fff"/>
+  <!-- thread spools on a shelf -->
+  <path d="M300 92h120" stroke="#1d2257" stroke-width="6" stroke-linecap="round"/>
+  <g stroke="#1d2257" stroke-width="3"><rect x="315" y="60" width="24" height="29" rx="4" fill="#c2255c"/><rect x="350" y="60" width="24" height="29" rx="4" fill="#ffd23f"/><rect x="385" y="60" width="24" height="29" rx="4" fill="#12715b"/></g>
+  <!-- tailor -->
+  <g class="head">
+    <circle cx="160" cy="130" r="48" fill="#c98a5e"/>
+    <path d="M112 128c-6-46 34-68 66-56 22 6 34 24 31 48-18-4-34-14-42-28-10 18-30 30-55 36Z" fill="#2b1d1a"/>
+    <g fill="none" stroke="#1d2257" stroke-width="3"><circle cx="155" cy="136" r="11"/><circle cx="187" cy="136" r="11"/><path d="M166 136h10"/></g>
+    <g fill="#2b1d1a"><circle cx="156" cy="137" r="3"/><circle cx="187" cy="137" r="3"/></g>
+    <path d="M160 157q14 10 28 0" fill="none" stroke="#2b1d1a" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="M92 290c0-78 24-112 70-112s72 34 72 112Z" fill="#12715b"/>
+  <!-- measuring tape round the neck -->
+  <path d="M134 180q-4 60 4 100M190 180q10 50 2 100" fill="none" stroke="#ffd23f" stroke-width="11"/>
+  <path d="M134 180q-4 60 4 100M190 180q10 50 2 100" fill="none" stroke="#1d2257" stroke-width="11" stroke-dasharray="2 12"/>
+  <!-- sewing machine -->
+  <g fill="#1d2257">
+    <rect x="266" y="272" width="150" height="20" rx="8"/>
+    <path d="M370 276V200q0-20-20-20h-72q-18 0-18 18v30h24v-14q0-6 6-6h46q8 0 8 8v60Z"/>
+  </g>
+  <rect class="needle" x="270" y="228" width="4" height="34" fill="#555b7d"/>
+  <g class="wheel"><circle cx="394" cy="214" r="24" fill="#c2255c"/><path d="M394 192v44M372 214h44" stroke="#fff" stroke-width="4"/></g>
+  <rect x="300" y="162" width="18" height="20" rx="3" fill="#ffd23f"/>
+  <!-- table, cloth and hands -->
+  <rect x="52" y="292" width="376" height="16" rx="6" fill="#8a5a3b"/>
+  <path d="M80 308v68M400 308v68" stroke="#8a5a3b" stroke-width="14" stroke-linecap="round"/>
+  <path d="M176 292l16-26h134l10 26q-10 44-34 66-30-14-62 2-34-20-64-68Z" fill="#c2255c"/>
+  <path class="stitch" d="M196 280h120" stroke="#fff" stroke-width="3" stroke-dasharray="9 7"/>
+  <path d="M110 232q20 50 92 46M214 224q10 32 40 44" fill="none" stroke="#12715b" stroke-width="22" stroke-linecap="round"/>
+  <g fill="#c98a5e"><circle cx="208" cy="278" r="13"/><circle cx="256" cy="271" r="13"/></g>
+</svg>
+    </section>
+    <section id="how" class="band">
+      <h2>How an order moves</h2>
+      <ol class="steps">
+        <li><h3>Speak</h3><p>Say the name, garment, measurements, date and price in one go.</p></li>
+        <li><h3>Check the slip</h3><p>Missing details show in red. Fix anything by saying it again.</p></li>
+        <li><h3>Read it back</h3><p>The customer hears the order and says yes or asks for a change.</p></li>
+        <li><h3>Cut</h3><p>Cutting unlocks only after a clear yes.</p></li>
+      </ol>
+    </section>
+    <section id="reviews" class="band">
+      <h2>Customer reviews</h2>
+      <p id="average" class="hint"></p>
+      <div id="review-list" class="reviews"></div>
+    </section>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/home.js"></script>
+</body>
+</html>

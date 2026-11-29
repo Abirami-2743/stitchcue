@@ -1,0 +1,429 @@
+{
+ "shop_name": "StitchCue Tailors",
+ "currency": "₹",
+ "locale": "en-IN",
+ "mic_silence_ms": 4000,
+ "cloud_voice": {
+  "url": "https://api.sarvam.ai/speech-to-text",
+  "model": "saaras:v4",
+  "mode": "codemix",
+  "max_seconds": 28
+ },
+ "timezone": "Asia/Kolkata",
+ "phone_digits": 10,
+ "unit": "inches",
+ "required": [
+  "customer_name",
+  "garment",
+  "due_date"
+ ],
+ "statuses": [
+  "draft",
+  "confirmed",
+  "cutting",
+  "stitching",
+  "ready",
+  "delivered"
+ ],
+ "measurements": {
+  "chest": {
+   "label": "Chest",
+   "words": [
+    "chest",
+    "bust",
+    "upper chest"
+   ],
+   "min": 20,
+   "max": 70
+  },
+  "waist": {
+   "label": "Waist",
+   "words": [
+    "waist"
+   ],
+   "min": 18,
+   "max": 70
+  },
+  "hip": {
+   "label": "Hip",
+   "words": [
+    "hips",
+    "hip",
+    "seat"
+   ],
+   "min": 20,
+   "max": 75
+  },
+  "shoulder": {
+   "label": "Shoulder",
+   "words": [
+    "shoulders",
+    "shoulder"
+   ],
+   "min": 8,
+   "max": 30
+  },
+  "sleeve": {
+   "label": "Sleeve",
+   "words": [
+    "sleeve length",
+    "sleeves",
+    "sleeve"
+   ],
+   "min": 0,
+   "max": 36
+  },
+  "length": {
+   "label": "Length",
+   "words": [
+    "full length",
+    "length"
+   ],
+   "min": 8,
+   "max": 70
+  },
+  "neck": {
+   "label": "Neck",
+   "words": [
+    "neck size",
+    "collar size"
+   ],
+   "min": 8,
+   "max": 24
+  },
+  "inseam": {
+   "label": "Inseam",
+   "words": [
+    "inseam",
+    "inside leg"
+   ],
+   "min": 12,
+   "max": 45
+  },
+  "front_neck": {
+   "label": "Front neck depth",
+   "words": [
+    "front neck depth",
+    "front neck",
+    "front deep"
+   ],
+   "min": 2,
+   "max": 14
+  },
+  "back_neck": {
+   "label": "Back neck depth",
+   "words": [
+    "back neck depth",
+    "back neck",
+    "back deep"
+   ],
+   "min": 2,
+   "max": 14
+  }
+ },
+ "options": {
+  "neck_style": {
+   "label": "Neck style",
+   "values": {
+    "Round neck": [
+     "round neck"
+    ],
+    "V neck": [
+     "v neck",
+     "v-neck"
+    ],
+    "Boat neck": [
+     "boat neck"
+    ],
+    "Square neck": [
+     "square neck"
+    ],
+    "Collar": [
+     "with collar",
+     "collar neck"
+    ]
+   }
+  },
+  "sleeve_style": {
+   "label": "Sleeve style",
+   "values": {
+    "Sleeveless": [
+     "sleeveless",
+     "no sleeves"
+    ],
+    "Short sleeve": [
+     "short sleeves",
+     "short sleeve",
+     "half sleeves",
+     "half sleeve"
+    ],
+    "Elbow sleeve": [
+     "elbow sleeves",
+     "elbow sleeve"
+    ],
+    "Full sleeve": [
+     "full sleeves",
+     "full sleeve",
+     "long sleeves",
+     "long sleeve"
+    ]
+   }
+  },
+  "lining": {
+   "label": "Lining",
+   "values": {
+    "With lining": [
+     "lining irukanu",
+     "lining irukkanum",
+     "lining venum",
+     "with lining",
+     "add lining",
+     "lined"
+    ],
+    "No lining": [
+     "without lining",
+     "no lining",
+     "unlined"
+    ]
+   }
+  }
+ },
+ "garments": {
+  "blouse": {
+   "label": "Blouse",
+   "words": [
+    "blouse"
+   ],
+   "required_measurements": [
+    "chest",
+    "waist",
+    "shoulder",
+    "length",
+    "sleeve",
+    "front_neck",
+    "back_neck"
+   ],
+   "measurements": [
+    "chest",
+    "waist",
+    "shoulder",
+    "length",
+    "sleeve",
+    "front_neck",
+    "back_neck"
+   ],
+   "options": [
+    "neck_style",
+    "sleeve_style",
+    "lining"
+   ],
+   "limits": {
+    "chest": [
+     24,
+     60
+    ],
+    "waist": [
+     20,
+     56
+    ],
+    "shoulder": [
+     10,
+     20
+    ],
+    "length": [
+     10,
+     24
+    ],
+    "sleeve": [
+     0,
+     24
+    ]
+   }
+  },
+  "kurta": {
+   "label": "Kurta",
+   "words": [
+    "kurta",
+    "kurti"
+   ],
+   "required_measurements": [
+    "chest",
+    "length"
+   ],
+   "measurements": [
+    "chest",
+    "waist",
+    "hip",
+    "shoulder",
+    "sleeve",
+    "length"
+   ],
+   "options": [
+    "neck_style",
+    "sleeve_style",
+    "lining"
+   ]
+  },
+  "shirt": {
+   "label": "Shirt",
+   "words": [
+    "shirt"
+   ],
+   "required_measurements": [
+    "chest",
+    "length"
+   ],
+   "measurements": [
+    "chest",
+    "waist",
+    "shoulder",
+    "sleeve",
+    "length",
+    "neck"
+   ],
+   "options": [
+    "sleeve_style"
+   ]
+  },
+  "pant": {
+   "label": "Pant",
+   "words": [
+    "pants",
+    "pant",
+    "trousers",
+    "trouser"
+   ],
+   "required_measurements": [
+    "waist",
+    "length"
+   ],
+   "measurements": [
+    "waist",
+    "hip",
+    "length",
+    "inseam"
+   ],
+   "options": []
+  },
+  "salwar": {
+   "label": "Salwar suit",
+   "words": [
+    "salwar suit",
+    "salwar",
+    "churidar"
+   ],
+   "required_measurements": [
+    "chest",
+    "waist",
+    "length"
+   ],
+   "measurements": [
+    "chest",
+    "waist",
+    "hip",
+    "shoulder",
+    "sleeve",
+    "length"
+   ],
+   "options": [
+    "neck_style",
+    "sleeve_style",
+    "lining"
+   ]
+  }
+ },
+ "keywords": {
+  "name": [
+   "this is",
+   "customer name is",
+   "customer name",
+   "customer is",
+   "name is",
+   "customer",
+   "name",
+   "order for",
+   "for"
+  ],
+  "phone": [
+   "phone number is",
+   "phone number",
+   "mobile number",
+   "phone",
+   "mobile"
+  ],
+  "price": [
+   "stitching charge",
+   "total amount",
+   "price",
+   "charge",
+   "total",
+   "amount",
+   "cost"
+  ],
+  "advance": [
+   "advance paid",
+   "advance amount",
+   "advanced",
+   "advance"
+  ],
+  "paid_after": [
+   "already paid"
+  ],
+  "not_names": [
+   "paid",
+   "this",
+   "vanthu"
+  ],
+  "due": [
+   "delivery date",
+   "delivery",
+   "deliver",
+   "due date",
+   "due",
+   "ready by",
+   "needed by",
+   "wanted by"
+  ],
+  "note": [
+   "special note",
+   "note",
+   "remember"
+  ],
+  "yes": [
+   "yes",
+   "yeah",
+   "correct",
+   "confirm",
+   "confirmed",
+   "okay",
+   "ok",
+   "right"
+  ],
+  "no": [
+   "no",
+   "not",
+   "wrong",
+   "change",
+   "wait",
+   "stop",
+   "don't",
+   "but"
+  ],
+  "self_correction": [
+   "no",
+   "sorry",
+   "actually"
+  ]
+ },
+ "examples": [
+  "Customer Priya, blouse, chest 34, waist 28, shoulder 14, length 15, sleeve 10, front neck 7, back neck 8, boat neck, due Friday, price 600, advance 200",
+  "Order for Arjun, shirt, chest 40, length 29, full sleeves, delivery in 10 days, charge 550",
+  "Change waist to thirty two"
+ ],
+ "cloud_speech": {
+  "url": "https://api.sarvam.ai/text-to-speech",
+  "model": "bulbul:v3",
+  "speaker": "shubh",
+  "pace": 0.9
+ }
+}
