@@ -2,7 +2,7 @@
  "name": "StitchCue",
  "short_name": "StitchCue",
  "description": "Voice-first order assistant for tailors",
- "start_url": "/desk",
+ "start_url": "/",
  "scope": "/",
  "display": "standalone",
  "background_color": "#ffffff",
